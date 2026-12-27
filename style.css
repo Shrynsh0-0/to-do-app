@@ -30,6 +30,54 @@ h2 {
 }
 
 .task-count {
-    font-size: 16px;
+    font-size: 15px;
     color: #555;
+    justify-content: space-between;
+    display: flex;
+}
+
+hr {
+    margin: 10px 0;
+}
+
+#todo-form {
+    display: flex;
+    padding: 10px 0;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#todo-input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.submit {
+    padding: 10px;
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.task-item {
+    justify-content: space-between;
+    display: flex;
+}
+
+.task-text {
+    font-size: 14px;
+}
+
+.delete {
+    padding: 5px 10px;
+    background-color: #dc3545;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
 }

@@ -11,14 +11,24 @@
 <body>
     <main>
         <div class="card">
-            <h2>My Tasks</h2>
-            <p class="date">26 December 2026</p>
-            <p id="task-count">You have 0 tasks</p>
+            <div class="new">
+                <h2>My Tasks</h2>
+                <p class="date">26 December 2026</p>
+            </div>
+            <div class="task-count">
+                <p id="task-count">You have 0 tasks</p>
+            </div>
             <hr>
             <form id="todo-form">
                 <input type="text" id="todo-input" placeholder="Add a new task..." required>
-                <button type="submit">Add Task</button>
+                <button type="submit" class="submit">Add Task</button>
             </form>
+            <ul id="todo-list">
+                <li class="task-item">
+                    <span class="task-text">Sample Task 1</span>
+                    <button class="delete">Delete</button>
+                </li>
+            </ul>
         </div>
     </main>
     <script src="app.js"></script>
