@@ -9,28 +9,32 @@
 </head>
 
 <body>
-    <main>
-        <div class="card">
-            <div class="new">
-                <h2>My Tasks</h2>
-                <p class="date">26 December 2026</p>
+    <main class="card">
+        <header class="card-header">
+            <div>
+                <h1>My Tasks</h1>
+                <p id="current-date" class="date"></p>
             </div>
-            <div class="task-count">
-                <p id="task-count">You have 0 tasks</p>
-            </div>
-            <hr>
-            <form id="todo-form">
-                <input type="text" id="todo-input" placeholder="Add a new task..." required>
-                <button type="submit" class="submit">Add Task</button>
-            </form>
-            <ul id="todo-list">
-                <li class="task-item">
-                    <span class="task-text">Sample Task 1</span>
-                    <button class="delete">Delete</button>
-                </li>
-            </ul>
-        </div>
+            <p id="task-count" class="task-count">0 tasks left</p>
+        </header>
+
+        <hr>
+
+        <form id="todo-form">
+            <input
+                type="text"
+                id="todo-input"
+                placeholder="Add a new task..."
+                aria-label="New task"
+                required
+            >
+            <button type="submit" class="btn-submit">Add Task</button>
+        </form>
+
+        <ul id="todo-list" class="todo-list"></ul>
+        <p id="empty-state" class="empty-state">No tasks yet. Add one above to get started.</p>
     </main>
+
     <script src="app.js"></script>
 </body>
 
