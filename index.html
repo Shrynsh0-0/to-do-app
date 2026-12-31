@@ -18,6 +18,13 @@
             <p id="task-count" class="task-count">0 tasks left</p>
         </header>
 
+        <div class="progress-wrapper" aria-label="Task completion progress">
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <span id="progress-text" class="progress-text">0%</span>
+        </div>
+
         <hr>
 
         <form id="todo-form">
@@ -28,14 +35,19 @@
                 aria-label="New task"
                 required
             >
+            <select id="priority-select" class="priority-select" aria-label="Task priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+            </select>
             <button type="submit" class="btn-submit">Add Task</button>
         </form>
 
         <div class="toolbar">
             <div class="filters" role="tablist" aria-label="Filter tasks">
-                <button type="button" class="filter-btn active" data-filter="all">All</button>
-                <button type="button" class="filter-btn" data-filter="active">Active</button>
-                <button type="button" class="filter-btn" data-filter="completed">Completed</button>
+                <button type="button" role="tab" aria-selected="true" class="filter-btn active" data-filter="all">All</button>
+                <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="active">Active</button>
+                <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="completed">Completed</button>
             </div>
             <button type="button" id="clear-completed" class="btn-clear hidden">
                 Clear completed

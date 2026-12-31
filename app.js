@@ -1,7 +1,10 @@
 const form = document.getElementById("todo-form");
 const input = document.getElementById("todo-input");
+const prioritySelect = document.getElementById("priority-select");
 const list = document.getElementById("todo-list");
 const taskCount = document.getElementById("task-count");
+const progressFill = document.getElementById("progress-fill");
+const progressText = document.getElementById("progress-text");
 const emptyState = document.getElementById("empty-state");
 const dateEl = document.getElementById("current-date");
 const filterButtons = document.querySelectorAll(".filter-btn");
@@ -13,9 +16,24 @@ dateEl.textContent = new Date().toLocaleDateString("en-GB", {
     year: "numeric"
 });
 
-let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+function loadTasks() {
+    try {
+        const stored = JSON.parse(localStorage.getItem("tasks"));
+        return Array.isArray(stored) ? stored : [];
+    } catch {
+        return [];
+    }
+}
+
+let tasks = loadTasks();
 let currentFilter = "all";
 let editingId = null;
+
+function generateId() {
+    return typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
 
 function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
@@ -27,13 +45,20 @@ function getFilteredTasks() {
     return tasks;
 }
 
+function updateProgress(completedCount) {
+    const percent = tasks.length === 0 ? 0 : Math.round((completedCount / tasks.length) * 100);
+    progressFill.style.width = `${percent}%`;
+    progressText.textContent = `${percent}%`;
+}
+
 function renderTasks() {
     list.innerHTML = "";
     const filteredTasks = getFilteredTasks();
 
     filteredTasks.forEach((task) => {
+        const priority = task.priority || "medium";
         const li = document.createElement("li");
-        li.className = `task-item${task.completed ? " completed" : ""}`;
+        li.className = `task-item priority-${priority}${task.completed ? " completed" : ""}`;
 
         if (editingId === task.id) {
             const editInput = document.createElement("input");
@@ -86,6 +111,10 @@ function renderTasks() {
             startEdit(task.id);
         });
 
+        const badge = document.createElement("span");
+        badge.className = `priority-badge ${priority}`;
+        badge.textContent = priority;
+
         const actions = document.createElement("div");
         actions.className = "task-actions";
 
@@ -102,7 +131,7 @@ function renderTasks() {
         deleteBtn.addEventListener("click", () => deleteTask(task.id));
 
         label.append(checkbox, span);
-        actions.append(editBtn, deleteBtn);
+        actions.append(badge, editBtn, deleteBtn);
         li.append(label, actions);
         list.appendChild(li);
     });
@@ -112,6 +141,7 @@ function renderTasks() {
 
     taskCount.textContent = `${remaining} ${remaining === 1 ? "task" : "tasks"} left`;
     clearCompletedBtn.classList.toggle("hidden", completedCount === 0);
+    updateProgress(completedCount);
 
     if (filteredTasks.length === 0) {
         const messages = {
@@ -126,10 +156,11 @@ function renderTasks() {
     }
 }
 
-function addTask(text) {
+function addTask(text, priority) {
     tasks.push({
-        id: Date.now(),
+        id: generateId(),
         text,
+        priority,
         completed: false
     });
     saveTasks();
@@ -176,15 +207,20 @@ form.addEventListener("submit", (e) => {
     const text = input.value.trim();
     if (!text) return;
 
-    addTask(text);
+    addTask(text, prioritySelect.value);
     input.value = "";
+    prioritySelect.value = "medium";
     input.focus();
 });
 
 filterButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
         currentFilter = btn.dataset.filter;
-        filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        filterButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle("active", isActive);
+            b.setAttribute("aria-selected", String(isActive));
+        });
         renderTasks();
     });
 });
