@@ -15,7 +15,12 @@
                 <h1>My Tasks</h1>
                 <p id="current-date" class="date"></p>
             </div>
-            <p id="task-count" class="task-count">0 tasks left</p>
+            <div class="header-right">
+                <p id="task-count" class="task-count">0 tasks left</p>
+                <button type="button" id="theme-toggle" class="btn-theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    🌙
+                </button>
+            </div>
         </header>
 
         <div class="progress-wrapper" aria-label="Task completion progress">
@@ -42,6 +47,21 @@
             </select>
             <button type="submit" class="btn-submit">Add Task</button>
         </form>
+
+        <div class="controls-bar">
+            <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="Search tasks..."
+                aria-label="Search tasks"
+            >
+            <select id="sort-select" class="sort-select" aria-label="Sort tasks">
+                <option value="newest">Sort: Newest</option>
+                <option value="oldest">Sort: Oldest</option>
+                <option value="priority">Sort: Priority</option>
+            </select>
+        </div>
 
         <div class="toolbar">
             <div class="filters" role="tablist" aria-label="Filter tasks">

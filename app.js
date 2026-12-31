@@ -1,6 +1,9 @@
 const form = document.getElementById("todo-form");
 const input = document.getElementById("todo-input");
 const prioritySelect = document.getElementById("priority-select");
+const searchInput = document.getElementById("search-input");
+const sortSelect = document.getElementById("sort-select");
+const themeToggle = document.getElementById("theme-toggle");
 const list = document.getElementById("todo-list");
 const taskCount = document.getElementById("task-count");
 const progressFill = document.getElementById("progress-fill");
@@ -10,11 +13,24 @@ const dateEl = document.getElementById("current-date");
 const filterButtons = document.querySelectorAll(".filter-btn");
 const clearCompletedBtn = document.getElementById("clear-completed");
 
+const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
+
 dateEl.textContent = new Date().toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric"
 });
+
+function initTheme() {
+    const savedTheme = localStorage.getItem("theme") || "light";
+    applyTheme(savedTheme);
+}
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    themeToggle.textContent = theme === "dark" ? "☀️" : "🌙";
+    localStorage.setItem("theme", theme);
+}
 
 function loadTasks() {
     try {
@@ -27,6 +43,8 @@ function loadTasks() {
 
 let tasks = loadTasks();
 let currentFilter = "all";
+let searchQuery = "";
+let currentSort = "newest";
 let editingId = null;
 
 function generateId() {
@@ -39,10 +57,34 @@ function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
-function getFilteredTasks() {
-    if (currentFilter === "active") return tasks.filter((t) => !t.completed);
-    if (currentFilter === "completed") return tasks.filter((t) => t.completed);
-    return tasks;
+function getVisibleTasks() {
+    let result = tasks;
+
+    if (currentFilter === "active") {
+        result = result.filter((t) => !t.completed);
+    } else if (currentFilter === "completed") {
+        result = result.filter((t) => t.completed);
+    }
+
+    if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        result = result.filter((t) => t.text.toLowerCase().includes(q));
+    }
+
+    const sorted = [...result];
+    if (currentSort === "newest") {
+        sorted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    } else if (currentSort === "oldest") {
+        sorted.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    } else if (currentSort === "priority") {
+        sorted.sort(
+            (a, b) =>
+                (PRIORITY_WEIGHT[b.priority || "medium"] || 2) -
+                (PRIORITY_WEIGHT[a.priority || "medium"] || 2)
+        );
+    }
+
+    return sorted;
 }
 
 function updateProgress(completedCount) {
@@ -53,9 +95,9 @@ function updateProgress(completedCount) {
 
 function renderTasks() {
     list.innerHTML = "";
-    const filteredTasks = getFilteredTasks();
+    const visibleTasks = getVisibleTasks();
 
-    filteredTasks.forEach((task) => {
+    visibleTasks.forEach((task) => {
         const priority = task.priority || "medium";
         const li = document.createElement("li");
         li.className = `task-item priority-${priority}${task.completed ? " completed" : ""}`;
@@ -143,13 +185,17 @@ function renderTasks() {
     clearCompletedBtn.classList.toggle("hidden", completedCount === 0);
     updateProgress(completedCount);
 
-    if (filteredTasks.length === 0) {
-        const messages = {
-            all: "No tasks yet. Add one above to get started.",
-            active: "All caught up! No active tasks.",
-            completed: "No completed tasks yet."
-        };
-        emptyState.textContent = messages[currentFilter];
+    if (visibleTasks.length === 0) {
+        if (searchQuery) {
+            emptyState.textContent = `No tasks matching "${searchQuery}".`;
+        } else {
+            const messages = {
+                all: "No tasks yet. Add one above to get started.",
+                active: "All caught up! No active tasks.",
+                completed: "No completed tasks yet."
+            };
+            emptyState.textContent = messages[currentFilter];
+        }
         emptyState.classList.remove("hidden");
     } else {
         emptyState.classList.add("hidden");
@@ -161,7 +207,8 @@ function addTask(text, priority) {
         id: generateId(),
         text,
         priority,
-        completed: false
+        completed: false,
+        createdAt: Date.now()
     });
     saveTasks();
     renderTasks();
@@ -213,6 +260,21 @@ form.addEventListener("submit", (e) => {
     input.focus();
 });
 
+searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value.trim();
+    renderTasks();
+});
+
+sortSelect.addEventListener("change", (e) => {
+    currentSort = e.target.value;
+    renderTasks();
+});
+
+themeToggle.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+});
+
 filterButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
         currentFilter = btn.dataset.filter;
@@ -227,4 +289,5 @@ filterButtons.forEach((btn) => {
 
 clearCompletedBtn.addEventListener("click", clearCompleted);
 
+initTheme();
 renderTasks();
