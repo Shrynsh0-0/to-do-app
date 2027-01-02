@@ -1,5 +1,6 @@
 const form = document.getElementById("todo-form");
 const input = document.getElementById("todo-input");
+const dueDateInput = document.getElementById("due-date-input");
 const prioritySelect = document.getElementById("priority-select");
 const searchInput = document.getElementById("search-input");
 const sortSelect = document.getElementById("sort-select");
@@ -12,6 +13,9 @@ const emptyState = document.getElementById("empty-state");
 const dateEl = document.getElementById("current-date");
 const filterButtons = document.querySelectorAll(".filter-btn");
 const clearCompletedBtn = document.getElementById("clear-completed");
+const toast = document.getElementById("toast");
+const toastMessage = document.getElementById("toast-message");
+const toastUndo = document.getElementById("toast-undo");
 
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
@@ -46,6 +50,8 @@ let currentFilter = "all";
 let searchQuery = "";
 let currentSort = "newest";
 let editingId = null;
+let undoSnapshot = null;
+let toastTimeout = null;
 
 function generateId() {
     return typeof crypto !== "undefined" && crypto.randomUUID
@@ -53,8 +59,45 @@ function generateId() {
         : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function isOverdue(dueDate, completed) {
+    if (!dueDate || completed) return false;
+    return dueDate < getTodayISO();
+}
+
+function formatDueDate(dueDate) {
+    const [year, month, day] = dueDate.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short"
+    });
+}
+
 function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function showToast(message, snapshot) {
+    undoSnapshot = snapshot;
+    toastMessage.textContent = message;
+    toast.classList.remove("hidden");
+
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(hideToast, 5000);
+}
+
+function hideToast() {
+    toast.classList.add("hidden");
+    undoSnapshot = null;
+    clearTimeout(toastTimeout);
 }
 
 function getVisibleTasks() {
@@ -82,6 +125,13 @@ function getVisibleTasks() {
                 (PRIORITY_WEIGHT[b.priority || "medium"] || 2) -
                 (PRIORITY_WEIGHT[a.priority || "medium"] || 2)
         );
+    } else if (currentSort === "dueDate") {
+        sorted.sort((a, b) => {
+            if (!a.dueDate && !b.dueDate) return 0;
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return a.dueDate.localeCompare(b.dueDate);
+        });
     }
 
     return sorted;
@@ -144,6 +194,9 @@ function renderTasks() {
         checkbox.checked = task.completed;
         checkbox.addEventListener("change", () => toggleTask(task.id));
 
+        const content = document.createElement("div");
+        content.className = "task-content";
+
         const span = document.createElement("span");
         span.className = "task-text";
         span.textContent = task.text;
@@ -152,6 +205,18 @@ function renderTasks() {
             e.preventDefault();
             startEdit(task.id);
         });
+
+        content.appendChild(span);
+
+        if (task.dueDate) {
+            const dueEl = document.createElement("span");
+            const overdue = isOverdue(task.dueDate, task.completed);
+            dueEl.className = `due-date${overdue ? " overdue" : ""}`;
+            dueEl.textContent = overdue
+                ? `Overdue · ${formatDueDate(task.dueDate)}`
+                : `Due ${formatDueDate(task.dueDate)}`;
+            content.appendChild(dueEl);
+        }
 
         const badge = document.createElement("span");
         badge.className = `priority-badge ${priority}`;
@@ -172,7 +237,7 @@ function renderTasks() {
         deleteBtn.textContent = "Delete";
         deleteBtn.addEventListener("click", () => deleteTask(task.id));
 
-        label.append(checkbox, span);
+        label.append(checkbox, content);
         actions.append(badge, editBtn, deleteBtn);
         li.append(label, actions);
         list.appendChild(li);
@@ -202,11 +267,12 @@ function renderTasks() {
     }
 }
 
-function addTask(text, priority) {
+function addTask(text, priority, dueDate) {
     tasks.push({
         id: generateId(),
         text,
         priority,
+        dueDate: dueDate || null,
         completed: false,
         createdAt: Date.now()
     });
@@ -237,16 +303,20 @@ function updateTaskText(id, newText) {
 }
 
 function deleteTask(id) {
+    const previousTasks = [...tasks];
     tasks = tasks.filter((t) => t.id !== id);
     if (editingId === id) editingId = null;
     saveTasks();
     renderTasks();
+    showToast("Task deleted.", previousTasks);
 }
 
 function clearCompleted() {
+    const previousTasks = [...tasks];
     tasks = tasks.filter((t) => !t.completed);
     saveTasks();
     renderTasks();
+    showToast("Completed tasks cleared.", previousTasks);
 }
 
 form.addEventListener("submit", (e) => {
@@ -254,8 +324,9 @@ form.addEventListener("submit", (e) => {
     const text = input.value.trim();
     if (!text) return;
 
-    addTask(text, prioritySelect.value);
+    addTask(text, prioritySelect.value, dueDateInput.value);
     input.value = "";
+    dueDateInput.value = "";
     prioritySelect.value = "medium";
     input.focus();
 });
@@ -273,6 +344,14 @@ sortSelect.addEventListener("change", (e) => {
 themeToggle.addEventListener("click", () => {
     const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     applyTheme(nextTheme);
+});
+
+toastUndo.addEventListener("click", () => {
+    if (!undoSnapshot) return;
+    tasks = undoSnapshot;
+    saveTasks();
+    renderTasks();
+    hideToast();
 });
 
 filterButtons.forEach((btn) => {

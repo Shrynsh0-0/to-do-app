@@ -40,6 +40,13 @@
                 aria-label="New task"
                 required
             >
+            <input
+                type="date"
+                id="due-date-input"
+                class="date-input"
+                aria-label="Due date"
+                title="Optional due date"
+            >
             <select id="priority-select" class="priority-select" aria-label="Task priority">
                 <option value="low">Low</option>
                 <option value="medium" selected>Medium</option>
@@ -60,6 +67,7 @@
                 <option value="newest">Sort: Newest</option>
                 <option value="oldest">Sort: Oldest</option>
                 <option value="priority">Sort: Priority</option>
+                <option value="dueDate">Sort: Due Date</option>
             </select>
         </div>
 
@@ -77,6 +85,11 @@
         <ul id="todo-list" class="todo-list"></ul>
         <p id="empty-state" class="empty-state">No tasks yet. Add one above to get started.</p>
     </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
+        <span id="toast-message"></span>
+        <button type="button" id="toast-undo" class="btn-undo">Undo</button>
+    </div>
 
     <script src="app.js"></script>
 </body>
