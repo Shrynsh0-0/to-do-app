@@ -36,7 +36,7 @@
             <input
                 type="text"
                 id="todo-input"
-                placeholder="Add a new task..."
+                placeholder="Add a new task... (press 'n')"
                 aria-label="New task"
                 required
             >
@@ -60,7 +60,7 @@
                 type="search"
                 id="search-input"
                 class="search-input"
-                placeholder="Search tasks..."
+                placeholder="Search tasks... (press '/')"
                 aria-label="Search tasks"
             >
             <select id="sort-select" class="sort-select" aria-label="Sort tasks">
@@ -84,11 +84,20 @@
 
         <ul id="todo-list" class="todo-list"></ul>
         <p id="empty-state" class="empty-state">No tasks yet. Add one above to get started.</p>
+
+        <footer class="card-footer">
+            <span class="footer-hint">Tip: Click a priority badge to cycle it.</span>
+            <div class="data-actions">
+                <button type="button" id="export-btn" class="btn-secondary">Export JSON</button>
+                <button type="button" id="import-btn" class="btn-secondary">Import JSON</button>
+                <input type="file" id="import-file" accept="application/json" class="hidden">
+            </div>
+        </footer>
     </main>
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite">
         <span id="toast-message"></span>
-        <button type="button" id="toast-undo" class="btn-undo">Undo</button>
+        <button type="button" id="toast-undo" class="btn-undo hidden">Undo</button>
     </div>
 
     <script src="app.js"></script>

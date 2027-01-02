@@ -13,10 +13,14 @@ const emptyState = document.getElementById("empty-state");
 const dateEl = document.getElementById("current-date");
 const filterButtons = document.querySelectorAll(".filter-btn");
 const clearCompletedBtn = document.getElementById("clear-completed");
+const exportBtn = document.getElementById("export-btn");
+const importBtn = document.getElementById("import-btn");
+const importFile = document.getElementById("import-file");
 const toast = document.getElementById("toast");
 const toastMessage = document.getElementById("toast-message");
 const toastUndo = document.getElementById("toast-undo");
 
+const PRIORITY_ORDER = ["low", "medium", "high"];
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
 dateEl.textContent = new Date().toLocaleDateString("en-GB", {
@@ -85,9 +89,10 @@ function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
-function showToast(message, snapshot) {
+function showToast(message, snapshot = null) {
     undoSnapshot = snapshot;
     toastMessage.textContent = message;
+    toastUndo.classList.toggle("hidden", !snapshot);
     toast.classList.remove("hidden");
 
     clearTimeout(toastTimeout);
@@ -218,9 +223,12 @@ function renderTasks() {
             content.appendChild(dueEl);
         }
 
-        const badge = document.createElement("span");
+        const badge = document.createElement("button");
+        badge.type = "button";
         badge.className = `priority-badge ${priority}`;
         badge.textContent = priority;
+        badge.title = "Click to change priority";
+        badge.addEventListener("click", () => cyclePriority(task.id));
 
         const actions = document.createElement("div");
         actions.className = "task-actions";
@@ -288,6 +296,17 @@ function toggleTask(id) {
     renderTasks();
 }
 
+function cyclePriority(id) {
+    tasks = tasks.map((t) => {
+        if (t.id !== id) return t;
+        const currentIndex = PRIORITY_ORDER.indexOf(t.priority || "medium");
+        const nextPriority = PRIORITY_ORDER[(currentIndex + 1) % PRIORITY_ORDER.length];
+        return { ...t, priority: nextPriority };
+    });
+    saveTasks();
+    renderTasks();
+}
+
 function startEdit(id) {
     editingId = id;
     renderTasks();
@@ -319,6 +338,47 @@ function clearCompleted() {
     showToast("Completed tasks cleared.", previousTasks);
 }
 
+function exportTasks() {
+    const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tasks-${getTodayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Tasks exported as JSON.");
+}
+
+function importTasks(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed)) throw new Error("Invalid format");
+
+            const sanitized = parsed
+                .filter((item) => item && typeof item.text === "string" && item.text.trim())
+                .map((item) => ({
+                    id: item.id || generateId(),
+                    text: item.text.trim(),
+                    priority: PRIORITY_ORDER.includes(item.priority) ? item.priority : "medium",
+                    dueDate: typeof item.dueDate === "string" ? item.dueDate : null,
+                    completed: Boolean(item.completed),
+                    createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now()
+                }));
+
+            const previousTasks = [...tasks];
+            tasks = sanitized;
+            saveTasks();
+            renderTasks();
+            showToast(`Imported ${sanitized.length} tasks.`, previousTasks);
+        } catch {
+            showToast("Could not import file. Please select a valid JSON backup.");
+        }
+    };
+    reader.readAsText(file);
+}
+
 form.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -346,12 +406,37 @@ themeToggle.addEventListener("click", () => {
     applyTheme(nextTheme);
 });
 
+exportBtn.addEventListener("click", exportTasks);
+
+importBtn.addEventListener("click", () => {
+    importFile.value = "";
+    importFile.click();
+});
+
+importFile.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) importTasks(file);
+});
+
 toastUndo.addEventListener("click", () => {
     if (!undoSnapshot) return;
     tasks = undoSnapshot;
     saveTasks();
     renderTasks();
     hideToast();
+});
+
+document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+    if (e.key === "/") {
+        e.preventDefault();
+        searchInput.focus();
+    } else if (e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        input.focus();
+    }
 });
 
 filterButtons.forEach((btn) => {
